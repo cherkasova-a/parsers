@@ -1,0 +1,584 @@
+{
+  "_comment": "Примеры в формате v0.2. Примеры 1–4 сделаны из реальных ответов линий за 13–14.10.2026 (cut-off в примере 1 и служебные времена firstSeenAt/lastSeenAt условные). Пример 5 условный: показывает рейс, пропавший из выдачи.",
+  "sailings": [
+    {
+      "_example": "1. MSC: прямой рейс, есть IMO, время без часового пояса",
+      "id": "msc-cnsha-nlrtm-9773210-031W",
+      "carrier": {
+        "code": "MSC",
+        "name": "MSC"
+      },
+      "origin": {
+        "code": "CNSHA",
+        "name": "Shanghai",
+        "country": "CN",
+        "terminal": "SHANGHAI YANGSHAN SHANGDONG TERMINAL"
+      },
+      "destination": {
+        "code": "NLRTM",
+        "name": "Rotterdam",
+        "country": "NL",
+        "terminal": "ROTTERDAM WORLD GATEWAY"
+      },
+      "departure": {
+        "local": "2026-10-14T14:00",
+        "utcOffset": null,
+        "precision": "datetime"
+      },
+      "arrival": {
+        "local": "2026-11-24T11:00",
+        "utcOffset": null,
+        "precision": "datetime"
+      },
+      "transitDays": 41,
+      "transshipments": 0,
+      "vessel": {
+        "name": "ONE TRUTH",
+        "imo": "9773210",
+        "callSign": null,
+        "operator": "ONE"
+      },
+      "voyage": "031W",
+      "service": {
+        "code": null,
+        "name": "SILK SERVICE"
+      },
+      "legs": [
+        {
+          "sequence": 1,
+          "mode": "VESSEL",
+          "from": {
+            "code": "CNSHA",
+            "name": "Shanghai",
+            "country": "CN",
+            "terminal": "SHANGHAI YANGSHAN SHANGDONG TERMINAL"
+          },
+          "to": {
+            "code": "NLRTM",
+            "name": "Rotterdam",
+            "country": "NL",
+            "terminal": "ROTTERDAM WORLD GATEWAY"
+          },
+          "departure": {
+            "local": "2026-10-14T14:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          },
+          "arrival": {
+            "local": "2026-11-24T11:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          },
+          "vessel": {
+            "name": "ONE TRUTH",
+            "imo": "9773210",
+            "callSign": null,
+            "operator": "ONE"
+          },
+          "voyage": "031W",
+          "service": {
+            "code": null,
+            "name": "SILK SERVICE"
+          }
+        }
+      ],
+      "cutoffs": [
+        {
+          "type": "CY",
+          "at": {
+            "local": "2026-10-04T18:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "SI",
+          "at": {
+            "local": "2026-10-03T05:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "VGM",
+          "at": {
+            "local": "2026-10-04T18:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          }
+        }
+      ],
+      "status": "ACTIVE",
+      "firstSeenAt": "2026-10-13T17:04:00Z",
+      "lastSeenAt": "2026-10-14T06:00:00Z"
+    },
+    {
+      "_example": "2. Hapag-Lloyd: время с часовым поясом, есть IMO и позывной",
+      "id": "hlag-cnsha-nlrtm-9543108-640W",
+      "carrier": {
+        "code": "HLAG",
+        "name": "Hapag-Lloyd"
+      },
+      "origin": {
+        "code": "CNSHA",
+        "name": "Shanghai",
+        "country": "CN",
+        "terminal": "SHANGHAI GUANDONG INT'L CONTAINER CO., LTD (SGICT GUANDONG)"
+      },
+      "destination": {
+        "code": "NLRTM",
+        "name": "Rotterdam",
+        "country": "NL",
+        "terminal": "APM 2 TERMINAL MAASVLAKTE II"
+      },
+      "departure": {
+        "local": "2026-10-15T02:00",
+        "utcOffset": "+08:00",
+        "precision": "datetime"
+      },
+      "arrival": {
+        "local": "2026-11-21T07:00",
+        "utcOffset": "+01:00",
+        "precision": "datetime"
+      },
+      "transitDays": 37,
+      "transshipments": 0,
+      "vessel": {
+        "name": "DAMIETTA EXPRESS",
+        "imo": "9543108",
+        "callSign": "DFPD2",
+        "operator": "HLAG"
+      },
+      "voyage": "640W",
+      "service": {
+        "code": "NE2",
+        "name": "ASIA NORTH EUROPE 2"
+      },
+      "legs": [
+        {
+          "sequence": 1,
+          "mode": "VESSEL",
+          "from": {
+            "code": "CNSHA",
+            "name": "Shanghai",
+            "country": "CN",
+            "terminal": "SHANGHAI GUANDONG INT'L CONTAINER CO., LTD (SGICT GUANDONG)"
+          },
+          "to": {
+            "code": "NLRTM",
+            "name": "Rotterdam",
+            "country": "NL",
+            "terminal": "APM 2 TERMINAL MAASVLAKTE II"
+          },
+          "departure": {
+            "local": "2026-10-15T02:00",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          },
+          "arrival": {
+            "local": "2026-11-21T07:00",
+            "utcOffset": "+01:00",
+            "precision": "datetime"
+          },
+          "vessel": {
+            "name": "DAMIETTA EXPRESS",
+            "imo": "9543108",
+            "callSign": "DFPD2",
+            "operator": "HLAG"
+          },
+          "voyage": "640W",
+          "service": {
+            "code": "NE2",
+            "name": "ASIA NORTH EUROPE 2"
+          }
+        }
+      ],
+      "cutoffs": [
+        {
+          "type": "CY",
+          "at": {
+            "local": "2026-10-12T10:30",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "SI",
+          "at": {
+            "local": "2026-10-12T10:46",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "VGM",
+          "at": {
+            "local": "2026-10-12T04:46",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "DG",
+          "at": {
+            "local": "2026-10-15T02:00",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "REEFER",
+          "at": {
+            "local": "2026-10-12T10:30",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        },
+        {
+          "type": "DOC",
+          "at": {
+            "local": "2026-10-10T17:00",
+            "utcOffset": "+08:00",
+            "precision": "datetime"
+          }
+        }
+      ],
+      "status": "ACTIVE",
+      "firstSeenAt": "2026-10-14T11:53:00Z",
+      "lastSeenAt": "2026-10-14T11:53:00Z"
+    },
+    {
+      "_example": "3. Yang Ming: только даты без времени, нет IMO, нет cut-off",
+      "id": "ymlu-cnsha-nlrtm-onetribute-032W",
+      "carrier": {
+        "code": "YMLU",
+        "name": "Yang Ming"
+      },
+      "origin": {
+        "code": "CNSHA",
+        "name": "Shanghai",
+        "country": "CN",
+        "terminal": "YANGSHAN PHASE IV AUTOMATED CONTAINER TERMINAL"
+      },
+      "destination": {
+        "code": "NLRTM",
+        "name": "Rotterdam",
+        "country": "NL",
+        "terminal": "Rotterdam World Gateway"
+      },
+      "departure": {
+        "local": "2026-10-22",
+        "utcOffset": null,
+        "precision": "date"
+      },
+      "arrival": {
+        "local": "2026-11-28",
+        "utcOffset": null,
+        "precision": "date"
+      },
+      "transitDays": 37,
+      "transshipments": 0,
+      "vessel": {
+        "name": "ONE TRIBUTE",
+        "imo": null,
+        "callSign": null,
+        "operator": null
+      },
+      "voyage": "032W",
+      "service": {
+        "code": "FE4",
+        "name": null
+      },
+      "legs": [
+        {
+          "sequence": 1,
+          "mode": "VESSEL",
+          "from": {
+            "code": "CNSHA",
+            "name": "Shanghai",
+            "country": "CN",
+            "terminal": "YANGSHAN PHASE IV AUTOMATED CONTAINER TERMINAL"
+          },
+          "to": {
+            "code": "NLRTM",
+            "name": "Rotterdam",
+            "country": "NL",
+            "terminal": "Rotterdam World Gateway"
+          },
+          "departure": {
+            "local": "2026-10-22",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "arrival": {
+            "local": "2026-11-28",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "vessel": {
+            "name": "ONE TRIBUTE",
+            "imo": null,
+            "callSign": null,
+            "operator": null
+          },
+          "voyage": "032W",
+          "service": {
+            "code": "FE4",
+            "name": null
+          }
+        }
+      ],
+      "cutoffs": [],
+      "status": "ACTIVE",
+      "firstSeenAt": "2026-10-14T12:22:00Z",
+      "lastSeenAt": "2026-10-14T12:22:00Z"
+    },
+    {
+      "_example": "4. Wan Hai: рейс с пересадкой в Килунге; у второго участка (фидер) неизвестны судно и рейс",
+      "id": "whlc-cnsha-khpnh-wanhai273-S338",
+      "carrier": {
+        "code": "WHLC",
+        "name": "Wan Hai"
+      },
+      "origin": {
+        "code": "CNSHA",
+        "name": "Shanghai",
+        "country": "CN",
+        "terminal": null
+      },
+      "destination": {
+        "code": "KHPNH",
+        "name": "Phnom Penh",
+        "country": "KH",
+        "terminal": null
+      },
+      "departure": {
+        "local": "2026-10-20",
+        "utcOffset": null,
+        "precision": "date"
+      },
+      "arrival": {
+        "local": "2026-11-02",
+        "utcOffset": null,
+        "precision": "date"
+      },
+      "transitDays": 13,
+      "transshipments": 1,
+      "vessel": {
+        "name": "WAN HAI 273",
+        "imo": null,
+        "callSign": null,
+        "operator": "WHLC"
+      },
+      "voyage": "S338",
+      "service": {
+        "code": "SHA",
+        "name": "Taiwan-Shanghai Service"
+      },
+      "legs": [
+        {
+          "sequence": 1,
+          "mode": "VESSEL",
+          "from": {
+            "code": "CNSHA",
+            "name": "Shanghai",
+            "country": "CN",
+            "terminal": null
+          },
+          "to": {
+            "code": "TWKEL",
+            "name": "Keelung",
+            "country": "TW",
+            "terminal": null
+          },
+          "departure": {
+            "local": "2026-10-20",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "arrival": {
+            "local": "2026-10-21",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "vessel": {
+            "name": "WAN HAI 273",
+            "imo": null,
+            "callSign": null,
+            "operator": "WHLC"
+          },
+          "voyage": "S338",
+          "service": {
+            "code": "SHA",
+            "name": "Taiwan-Shanghai Service"
+          }
+        },
+        {
+          "sequence": 2,
+          "mode": "FEEDER",
+          "from": {
+            "code": "TWKEL",
+            "name": "Keelung",
+            "country": "TW",
+            "terminal": null
+          },
+          "to": {
+            "code": "KHPNH",
+            "name": "Phnom Penh",
+            "country": "KH",
+            "terminal": null
+          },
+          "departure": {
+            "local": "2026-10-21",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "arrival": {
+            "local": "2026-11-02",
+            "utcOffset": null,
+            "precision": "date"
+          },
+          "vessel": null,
+          "voyage": null,
+          "service": {
+            "code": "JSV",
+            "name": null
+          }
+        }
+      ],
+      "cutoffs": [],
+      "status": "ACTIVE",
+      "firstSeenAt": "2026-10-14T15:13:00Z",
+      "lastSeenAt": "2026-10-14T15:13:00Z"
+    },
+    {
+      "_example": "5. УСЛОВНЫЙ: рейс пропал из последнего обновления (не отменён!)",
+      "id": "one-cnsha-nlrtm-example-030W",
+      "carrier": {
+        "code": "ONE",
+        "name": "Ocean Network Express"
+      },
+      "origin": {
+        "code": "CNSHA",
+        "name": "Shanghai",
+        "country": "CN",
+        "terminal": "SIPG - SHANGDONG BRANCH"
+      },
+      "destination": {
+        "code": "NLRTM",
+        "name": "Rotterdam",
+        "country": "NL",
+        "terminal": "RWG (ROTTERDAM WORLD GATEWAY)"
+      },
+      "departure": {
+        "local": "2026-10-10T12:00",
+        "utcOffset": null,
+        "precision": "datetime"
+      },
+      "arrival": {
+        "local": "2026-11-19T23:00",
+        "utcOffset": null,
+        "precision": "datetime"
+      },
+      "transitDays": 40,
+      "transshipments": 0,
+      "vessel": {
+        "name": "EXAMPLE VESSEL",
+        "imo": null,
+        "callSign": null,
+        "operator": "ONE"
+      },
+      "voyage": "030W",
+      "service": {
+        "code": "FE4",
+        "name": "FAR EAST - EUROPE 4"
+      },
+      "legs": [
+        {
+          "sequence": 1,
+          "mode": "VESSEL",
+          "from": {
+            "code": "CNSHA",
+            "name": "Shanghai",
+            "country": "CN",
+            "terminal": "SIPG - SHANGDONG BRANCH"
+          },
+          "to": {
+            "code": "NLRTM",
+            "name": "Rotterdam",
+            "country": "NL",
+            "terminal": "RWG (ROTTERDAM WORLD GATEWAY)"
+          },
+          "departure": {
+            "local": "2026-10-10T12:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          },
+          "arrival": {
+            "local": "2026-11-19T23:00",
+            "utcOffset": null,
+            "precision": "datetime"
+          },
+          "vessel": {
+            "name": "EXAMPLE VESSEL",
+            "imo": null,
+            "callSign": null,
+            "operator": "ONE"
+          },
+          "voyage": "030W",
+          "service": {
+            "code": "FE4",
+            "name": "FAR EAST - EUROPE 4"
+          }
+        }
+      ],
+      "cutoffs": [],
+      "status": "NOT_IN_LATEST",
+      "firstSeenAt": "2026-10-01T06:00:00Z",
+      "lastSeenAt": "2026-10-09T06:00:00Z"
+    }
+  ],
+  "fetchStatus": [
+    {
+      "carrier": "MSC",
+      "origin": "CNSHA",
+      "destination": "NLRTM",
+      "lastAttemptAt": "2026-10-14T06:00:00Z",
+      "lastSuccessAt": "2026-10-14T06:00:00Z",
+      "lastStatus": "OK"
+    },
+    {
+      "carrier": "MAERSK",
+      "origin": "CNSHA",
+      "destination": "NLRTM",
+      "lastAttemptAt": "2026-10-14T06:00:00Z",
+      "lastSuccessAt": "2026-10-13T06:00:00Z",
+      "lastStatus": "ERROR"
+    },
+    {
+      "carrier": "ZIM",
+      "origin": "CNSHA",
+      "destination": "NLRTM",
+      "lastAttemptAt": "2026-10-14T06:00:00Z",
+      "lastSuccessAt": "2026-10-14T06:00:00Z",
+      "lastStatus": "EMPTY"
+    }
+  ],
+  "ports": [
+    {
+      "code": "CNSHA",
+      "name": "Shanghai",
+      "country": "CN"
+    },
+    {
+      "code": "CNNGB",
+      "name": "Ningbo",
+      "country": "CN"
+    },
+    {
+      "code": "NLRTM",
+      "name": "Rotterdam",
+      "country": "NL"
+    }
+  ]
+}
