@@ -5,7 +5,7 @@ import requests
 
 from translators.cosco_parse import convert_all
 from db import save_run
-from schedule_window import request_window
+from schedule_window import WEEKS_AHEAD, request_window
 
 URL = "https://elines.coscoshipping.com/ebschedule/public/purpoShipmentWs"
 HEADERS = {"Accept": "application/json", "sys": "eb", "language": "en_US"}
@@ -38,7 +38,7 @@ def now_utc():
 
 
 def build_body(route, today):
-    first, last = request_window(today, weeks_back=7, weeks_ahead=4)
+    first, last = request_window(today, weeks_back=7, weeks_ahead=WEEKS_AHEAD)
     return {
         "fromDate": first.isoformat(),
         "toDate": last.isoformat(),
