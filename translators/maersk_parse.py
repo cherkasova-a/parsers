@@ -73,6 +73,7 @@ def to_leg(sequence, raw_leg):
         "vessel": {
             "name": carriage["vessel"]["vesselName"],
             "imo": None,
+            "carrierVesselCode": carriage["vessel"].get("vesselMaerskCode"),
             "callSign": None,
             "operator": None,
         },

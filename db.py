@@ -1,4 +1,5 @@
 import os
+from collections import defaultdict
 from datetime import datetime
 
 import psycopg
@@ -10,6 +11,10 @@ load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 IMO_MATCH_MAX_DATE_DIFF_DAYS = 14
+VOYAGE_CHANGE_MAX_DEPARTURE_HOURS = 24
+VOYAGE_CHANGE_MAX_ARRIVAL_DAYS = 3
+REPLACEMENT_MAX_DEPARTURE_HOURS = 48
+REPLACEMENT_MAX_ARRIVAL_DAYS = 7
 
 
 def voyage_key(voyage):
@@ -87,7 +92,177 @@ def find_sailings_by_imo(cur, s, current_departure, current_arrival, current_rou
     return [row[0] for row in cur.fetchall()]
 
 
-def upsert_sailing(cur, run, s):
+def find_sailings_with_changed_voyage(cur, s, departure, arrival, route):
+    current_voyage = voyage_key(s["voyage"])
+    if not current_voyage or not s["vessel"]["name"]:
+        return []
+
+    cur.execute(
+        """
+        SELECT existing.id
+        FROM sailings existing
+        JOIN LATERAL (
+            SELECT vessel_name, vessel_imo, service_code, departure_local, arrival_local
+            FROM sailing_observations
+            WHERE sailing_id = existing.id
+            ORDER BY observed_at DESC, id DESC
+            LIMIT 1
+        ) latest ON true
+        WHERE existing.carrier = %s
+          AND existing.origin = %s
+          AND existing.destination = %s
+          AND existing.voyage_key IS NOT NULL
+          AND existing.voyage_key <> %s
+          AND existing.route_key IS NOT DISTINCT FROM %s
+          AND UPPER(BTRIM(latest.vessel_name)) = %s
+          AND NULLIF(BTRIM(latest.vessel_imo), '') IS NOT DISTINCT FROM %s
+          AND latest.service_code IS NOT DISTINCT FROM %s
+          AND latest.departure_local = %s
+          AND latest.arrival_local = %s
+        ORDER BY existing.id
+        """,
+        (
+            s["carrier"]["code"],
+            s["origin"]["code"],
+            s["destination"]["code"],
+            current_voyage,
+            route,
+            vessel_key(s["vessel"]["name"]),
+            str(s["vessel"].get("imo") or "").strip() or None,
+            s["service"]["code"],
+            departure,
+            arrival,
+        ),
+    )
+    return [row[0] for row in cur.fetchall()]
+
+
+def voyage_change_route(s):
+    vessel = s["vessel"]
+    imo = str(vessel.get("imo") or "").strip() or None
+    local_code = (str(vessel.get("carrierVesselCode") or "").strip() or None) if imo is None else None
+    return (
+        s["carrier"]["code"], s["origin"]["code"], s["destination"]["code"],
+        imo, local_code, route_key(s),
+    )
+
+
+def find_renumbered_sailings_with_date_shift(cur, s, departure, arrival, fetch_run_id):
+    carrier, origin, destination, imo, local_code, route = voyage_change_route(s)
+    voyage = voyage_key(s["voyage"])
+    origin_terminal = s["origin"].get("terminal")
+    destination_terminal = s["destination"].get("terminal")
+    if not all((voyage, imo or local_code, origin_terminal, destination_terminal)):
+        return []
+
+    cur.execute(
+        """
+        SELECT existing.id
+        FROM sailings existing
+        JOIN LATERAL (
+            SELECT fetch_run_id, vessel_name, vessel_imo, voyage_key, service_code,
+                   departure_local, arrival_local, data
+            FROM sailing_observations
+            WHERE sailing_id = existing.id
+            ORDER BY observed_at DESC, id DESC
+            LIMIT 1
+        ) latest ON true
+        WHERE existing.carrier = %s
+          AND existing.origin = %s
+          AND existing.destination = %s
+          AND existing.route_key IS NOT DISTINCT FROM %s
+          AND latest.fetch_run_id = (
+              SELECT id FROM fetch_runs
+              WHERE id < %s AND carrier = %s AND origin = %s AND destination = %s
+                AND status = 'OK'
+              ORDER BY id DESC
+              LIMIT 1
+          )
+          AND latest.voyage_key IS NOT NULL
+          AND (latest.voyage_key <> %s OR (
+              %s::text IS NOT NULL AND existing.voyage_key <> %s
+          ))
+          AND UPPER(BTRIM(latest.vessel_name)) = %s
+          AND NULLIF(BTRIM(latest.vessel_imo), '') IS NOT DISTINCT FROM %s
+          AND (%s::text IS NULL OR BTRIM(latest.data -> 'vessel' ->> 'carrierVesselCode') = %s)
+          AND latest.service_code IS NOT DISTINCT FROM %s
+          AND latest.data -> 'origin' ->> 'terminal' = %s
+          AND latest.data -> 'destination' ->> 'terminal' = %s
+          AND ABS(EXTRACT(EPOCH FROM (latest.departure_local - %s))) <= %s
+          AND ABS(EXTRACT(EPOCH FROM (latest.arrival_local - %s))) <= %s
+        ORDER BY existing.id
+        """,
+        (
+            carrier, origin, destination, route, fetch_run_id, carrier, origin, destination,
+            voyage, local_code, voyage, vessel_key(s["vessel"]["name"]), imo,
+            local_code, local_code, s["service"]["code"],
+            origin_terminal, destination_terminal,
+            departure, VOYAGE_CHANGE_MAX_DEPARTURE_HOURS * 3600,
+            arrival, VOYAGE_CHANGE_MAX_ARRIVAL_DAYS * 86400,
+        ),
+    )
+    return [row[0] for row in cur.fetchall()]
+
+
+def replacement_route(s):
+    return (
+        s["carrier"]["code"], s["origin"]["code"], s["destination"]["code"],
+        voyage_key(s["voyage"]), route_key(s),
+    )
+
+
+def find_sailings_with_replaced_vessel(cur, s, departure, arrival, fetch_run_id):
+    carrier, origin, destination, voyage, route = replacement_route(s)
+    imo = str(s["vessel"].get("imo") or "").strip()
+    origin_terminal = s["origin"].get("terminal")
+    destination_terminal = s["destination"].get("terminal")
+    if not all((voyage, imo, origin_terminal, destination_terminal)):
+        return []
+
+    cur.execute(
+        """
+        SELECT existing.id
+        FROM sailings existing
+        JOIN LATERAL (
+            SELECT fetch_run_id, vessel_imo, voyage_key, service_code, departure_local, arrival_local, data
+            FROM sailing_observations
+            WHERE sailing_id = existing.id
+            ORDER BY observed_at DESC, id DESC
+            LIMIT 1
+        ) latest ON true
+        WHERE existing.carrier = %s
+          AND existing.origin = %s
+          AND existing.destination = %s
+          AND existing.route_key IS NOT DISTINCT FROM %s
+          AND latest.fetch_run_id = (
+              SELECT id
+              FROM fetch_runs
+              WHERE id < %s AND carrier = %s AND origin = %s AND destination = %s
+                AND status = 'OK'
+              ORDER BY id DESC
+              LIMIT 1
+          )
+          AND latest.voyage_key = %s
+          AND NULLIF(BTRIM(latest.vessel_imo), '') <> %s
+          AND latest.service_code IS NOT DISTINCT FROM %s
+          AND latest.data -> 'origin' ->> 'terminal' = %s
+          AND latest.data -> 'destination' ->> 'terminal' = %s
+          AND ABS(EXTRACT(EPOCH FROM (latest.departure_local - %s))) <= %s
+          AND ABS(EXTRACT(EPOCH FROM (latest.arrival_local - %s))) <= %s
+        ORDER BY existing.id
+        """,
+        (
+            carrier, origin, destination, route, fetch_run_id, carrier, origin, destination,
+            voyage, imo, s["service"]["code"],
+            origin_terminal, destination_terminal,
+            departure, REPLACEMENT_MAX_DEPARTURE_HOURS * 3600,
+            arrival, REPLACEMENT_MAX_ARRIVAL_DAYS * 86400,
+        ),
+    )
+    return [row[0] for row in cur.fetchall()]
+
+
+def upsert_sailing(cur, run, s, *, vessels_by_route, fetch_run_id, voyages_by_route=None):
     carrier = s["carrier"]["code"]
     origin = s["origin"]["code"]
     destination = s["destination"]["code"]
@@ -128,6 +303,18 @@ def upsert_sailing(cur, run, s):
     candidates = find_sailings_by_imo(
         cur, s, current_departure, current_arrival, current_route_key
     )
+    if not candidates:
+        candidates = find_sailings_with_changed_voyage(
+            cur, s, current_departure, current_arrival, current_route_key
+        )
+    if not candidates and voyages_by_route and len(voyages_by_route.get(voyage_change_route(s), ())) == 1:
+        candidates = find_renumbered_sailings_with_date_shift(
+            cur, s, current_departure, current_arrival, fetch_run_id
+        )
+    if not candidates and len(vessels_by_route.get(replacement_route(s), ())) == 1:
+        candidates = find_sailings_with_replaced_vessel(
+            cur, s, current_departure, current_arrival, fetch_run_id
+        )
     if len(candidates) == 1:
         cur.execute(
             """
@@ -213,13 +400,26 @@ def save_run(run, http_status=None, raw_body=None, sailings=(), *,
                     (run_id, http_status, raw_body, run["finishedAt"]),
                 )
 
+            vessels_by_route = defaultdict(set)
+            voyages_by_route = defaultdict(set)
+            if complete_snapshot and run["status"] == "OK":
+                for s in sailings:
+                    vessels_by_route[replacement_route(s)].add(
+                        (vessel_key(s["vessel"]["name"]), str(s["vessel"].get("imo") or "").strip())
+                    )
+
+                    voyages_by_route[voyage_change_route(s)].add(voyage_key(s["voyage"]))
+
             saved_ids = set()
             duplicates = []
             wrong_ports = set()
             for s in sailings:
                 if (s["origin"]["code"], s["destination"]["code"]) != (run["origin"], run["destination"]):
                     wrong_ports.add(f"{s['origin']['code']} → {s['destination']['code']}")
-                sailing_id = upsert_sailing(cur, run, s)
+                sailing_id = upsert_sailing(
+                    cur, run, s, vessels_by_route=vessels_by_route,
+                    fetch_run_id=run_id, voyages_by_route=voyages_by_route
+                )
                 if sailing_id in saved_ids:
                     duplicates.append(f"{s['vessel']['name']} {s['voyage']}")
                     continue

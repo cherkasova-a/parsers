@@ -39,7 +39,13 @@ def to_leg(raw):
         "to": to_port(raw["locationCodeTo"], raw.get("locationNameTo"), raw.get("terminalNameTo")),
         "departure": to_datetime(raw.get("etd")),
         "arrival": to_datetime(raw.get("eta")),
-        "vessel": {"name": raw.get("vesselName"), "imo": None, "callSign": None, "operator": None},
+        "vessel": {
+            "name": raw.get("vesselName"),
+            "imo": None,
+            "carrierVesselCode": raw.get("vesselCode"),
+            "callSign": None,
+            "operator": None,
+        },
         "voyage": raw.get("comnVoyage"),
         "service": {"code": raw.get("serviceCode"), "name": None},
     }
