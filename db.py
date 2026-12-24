@@ -1,6 +1,6 @@
 import os
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 from dotenv import load_dotenv
@@ -10,6 +10,7 @@ import schedule_window
 load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
 
+EXACT_MATCH_MAX_DATE_DIFF_DAYS = 21
 IMO_MATCH_MAX_DATE_DIFF_DAYS = 14
 VOYAGE_CHANGE_MAX_DEPARTURE_HOURS = 24
 VOYAGE_CHANGE_MAX_ARRIVAL_DAYS = 3
@@ -274,35 +275,63 @@ def upsert_sailing(cur, run, s, *, vessels_by_route, fetch_run_id, voyages_by_ro
 
     cur.execute(
         """
-        SELECT id
-        FROM sailings
-        WHERE carrier = %s
-          AND origin = %s
-          AND destination = %s
-          AND vessel_name = %s
-          AND voyage_key IS NOT DISTINCT FROM %s
-          AND route_key IS NOT DISTINCT FROM %s
+        SELECT s.id, latest.departure_local, latest.arrival_local, latest.fetch_run_id
+        FROM sailings s
+        JOIN LATERAL (
+            SELECT departure_local, arrival_local, fetch_run_id
+            FROM sailing_observations
+            WHERE sailing_id = s.id
+            ORDER BY observed_at DESC, id DESC
+            LIMIT 1
+        ) latest ON true
+        WHERE s.carrier = %s
+          AND s.origin = %s
+          AND s.destination = %s
+          AND s.vessel_name = %s
+          AND s.voyage_key IS NOT DISTINCT FROM %s
+          AND s.route_key IS NOT DISTINCT FROM %s
+        ORDER BY s.last_seen_at DESC, s.id DESC
         """,
         (carrier, origin, destination, vessel_name, normalized_voyage, current_route_key),
     )
-    exact_match = cur.fetchone()
+    matches = cur.fetchall()
+    limit = timedelta(days=EXACT_MATCH_MAX_DATE_DIFF_DAYS)
+    candidates = [
+        sid for sid, departure, arrival, _ in matches
+        if abs(departure - current_departure) <= limit
+        and abs(arrival - current_arrival) <= limit
+    ]
+    if len(candidates) > 1:
+        # A repeat of an already saved schedule must not create another ID.
+        identical = [
+            sid for sid, departure, arrival, _ in matches
+            if departure == current_departure and arrival == current_arrival
+        ]
+        if len(identical) == 1:
+            candidates = identical
+        else:
+            cur.execute(
+                """
+                SELECT id FROM fetch_runs
+                WHERE carrier = %s AND origin = %s AND destination = %s
+                  AND status = 'OK' AND id < %s
+                ORDER BY id DESC LIMIT 1
+                """,
+                (carrier, origin, destination, fetch_run_id),
+            )
+            previous = cur.fetchone()
+            if previous:
+                recent = [
+                    sid for sid, _, _, observed_run in matches
+                    if sid in candidates and observed_run == previous[0]
+                ]
+                if len(recent) == 1:
+                    candidates = recent
 
-    if exact_match:
-        sailing_id = exact_match[0]
-        cur.execute(
-            """
-            UPDATE sailings
-            SET last_seen_at = %s, status = 'ACTIVE'
-            WHERE id = %s
-            RETURNING id
-            """,
-            (run["finishedAt"], sailing_id),
+    if not candidates:
+        candidates = find_sailings_by_imo(
+            cur, s, current_departure, current_arrival, current_route_key
         )
-        return cur.fetchone()[0]
-
-    candidates = find_sailings_by_imo(
-        cur, s, current_departure, current_arrival, current_route_key
-    )
     if not candidates:
         candidates = find_sailings_with_changed_voyage(
             cur, s, current_departure, current_arrival, current_route_key
@@ -327,15 +356,14 @@ def upsert_sailing(cur, run, s, *, vessels_by_route, fetch_run_id, voyages_by_ro
         )
         return cur.fetchone()[0]
 
-    ambiguous = len(candidates) > 1
-    review_candidate_id = candidates[0] if ambiguous else None
+    # A distant match can be a new departure with a reused voyage number.
+    review_candidate_id = candidates[0] if candidates else (matches[0][0] if matches else None)
+    ambiguous = review_candidate_id is not None
     cur.execute(
         """
         INSERT INTO sailings (carrier, origin, destination, vessel_name, voyage_key, route_key,
                               first_seen_at, last_seen_at, needs_review, review_candidate_id)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (carrier, origin, destination, vessel_name, voyage_key, route_key)
-        DO UPDATE SET last_seen_at = EXCLUDED.last_seen_at, status = 'ACTIVE'
         RETURNING id
         """,
         (
@@ -353,8 +381,9 @@ def upsert_sailing(cur, run, s, *, vessels_by_route, fetch_run_id, voyages_by_ro
     )
     sailing_id = cur.fetchone()[0]
     if ambiguous:
-        print(f"  Неоднозначное совпадение: {s['vessel']['name']} {s['voyage']} — "
-              f"кандидатов {len(candidates)}, рейс сохранён отдельно с пометкой needs_review")
+        reason = f"кандидатов {len(candidates)}" if candidates else "сдвиг дат по точному ключу"
+        print(f"  {s['vessel']['name']} {s['voyage']} — {reason}, "
+              "рейс сохранён отдельно с пометкой needs_review")
     return sailing_id
 
 
@@ -409,6 +438,10 @@ def save_run(run, http_status=None, raw_body=None, sailings=(), *,
                     )
 
                     voyages_by_route[voyage_change_route(s)].add(voyage_key(s["voyage"]))
+
+            # Serialize matching and inserts when two collections run concurrently.
+            if sailings:
+                cur.execute("LOCK TABLE sailings IN SHARE ROW EXCLUSIVE MODE")
 
             saved_ids = set()
             duplicates = []

@@ -30,10 +30,11 @@ CREATE TABLE sailings (
   last_seen_at TIMESTAMPTZ NOT NULL,
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','NOT_IN_LATEST')),
   needs_review BOOLEAN NOT NULL DEFAULT false,
-  review_candidate_id BIGINT REFERENCES sailings(id),
-  CONSTRAINT sailings_unique_key
-    UNIQUE NULLS NOT DISTINCT (carrier, origin, destination, vessel_name, voyage_key, route_key)
+  review_candidate_id BIGINT REFERENCES sailings(id)
 );
+
+CREATE INDEX sailings_match_key_idx
+    ON sailings (carrier, origin, destination, vessel_name, voyage_key, route_key);
 
 CREATE TABLE sailing_observations (
   id BIGSERIAL PRIMARY KEY,

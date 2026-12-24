@@ -29,6 +29,14 @@ psql -h localhost -p 5432 -U postgres -d schedules -v ON_ERROR_STOP=1 -f schema.
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/schedules
 ```
 
+Для базы, созданной до появления проверки дат по точному ключу, один раз выполните миграцию перед запуском сборщика. Она сохраняет существующие рейсы и наблюдения.
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d schedules -v ON_ERROR_STOP=1 -f migrate_sailing_dates.sql
+```
+
+При совпадении точного ключа модуль сравнивает даты с последним наблюдением рейса. Если отправление или прибытие сдвинулось более чем на 21 сутки и подходящего рейса нет, модуль создаёт отдельную запись с пометкой для проверки.
+
 ## Сбор расписаний
 
 ```powershell
